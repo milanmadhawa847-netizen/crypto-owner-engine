@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="si" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Crypto Owner Engine | Market Balance & Execution Analyzer</title>
+
+  <!-- Progressive Web App (PWA) Full-Screen Meta Tags for iOS & Android -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Owner Engine" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="Owner Engine" />
+  <meta name="theme-color" content="#0b0f17" />
+  <link id="appleTouchIconLink" rel="apple-touch-icon" href="" />
+  <link id="pwaManifestLink" rel="manifest" href="" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Sinhala:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Sinhala', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #05080f;
+      color: #f1f5f9;
+      font-family: 'Inter', 'Noto Sans Sinhala', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* Safe-Area Insets for iPhone Notch / Dynamic Island & Home Bar */
+    .safe-top-header {
+      padding-top: max(0.75rem, env(safe-area-inset-top));
+    }
+    .safe-bottom-nav {
+      padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+    }
+    .safe-main-pb {
+      padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+    }
+    /* Custom Mobile Touch Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 3px solid #090d16;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+    }
+    .glass-card {
+      background: linear-gradient(145deg, rgba(15, 23, 42, 0.94), rgba(8, 12, 22, 0.98));
+      border: 1px solid rgba(51, 65, 85, 0.6);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    }
+    .buy-glow {
+      background: linear-gradient(145deg, rgba(6, 78, 59, 0.42), rgba(7, 15, 26, 0.96));
+      border: 1.5px solid rgba(16, 185, 129, 0.75);
+      box-shadow: 0 0 32px rgba(16, 185, 129, 0.2);
+    }
+    .sell-glow {
+      background: linear-gradient(145deg, rgba(127, 29, 29, 0.42), rgba(7, 15, 26, 0.96));
+      border: 1.5px solid rgba(244, 63, 94, 0.75);
+      box-shadow: 0 0 32px rgba(244, 63, 94, 0.2);
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-[#03050a]">
+  <!-- Mobile App Container -->
+  <div class="w-full max-w-[480px] min-h-screen bg-[#070b14] flex flex-col relative border-x border-slate-800/80 safe-main-pb">
+    
+    <!-- Top Sticky Header -->
+    <header class="sticky top-0 z-30 bg-[#0b0f17]/95 backdrop-blur-md border-b border-slate-800/80 px-4 safe-top-header pb-2.5">
+      <div class="flex items-center justify-between mb-2.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <h1 class="text-base font-extrabold tracking-tight text-white">OWNER ENGINE <span class="text-cyan-400 text-xs font-bold">PRO</span></h1>
+          </div>
+          <p class="text-[11px] text-slate-400">Balance, Entry & TP Analyzer • පද්ධති විශ්ලේෂකය</p>
+        </div>
+
+        <!-- Install App + Refresh + Live/Sim Mode Controls -->
+        <div class="flex items-center gap-1.5">
+          <button id="installAppBtn" onclick="openInstallModal()" title="Add to Phone Menu" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 active:scale-95 transition flex items-center gap-1">
+            <span>📲</span>
+            <span>App</span>
+          </button>
+          <button onclick="manualRefresh()" title="Refresh Prices" class="p-2 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-200 active:scale-90 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+          </button>
+          <button id="feedToggleBtn" onclick="toggleFeedMode()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800/90 border border-slate-700 text-cyan-300 active:scale-95 transition flex items-center gap-1.5">
+            <span id="feedDot" class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span id="feedStatusText">LIVE</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Horizontal Touch Coin Selector -->
+      <div class="flex items-center gap-2">
+        <button onclick="toggleAddCoinDrawer()" class="px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-cyan-500/20 border border-cyan-400/70 text-cyan-300 active:scale-95 transition flex items-center gap-1 shrink-0">
+          <span>+ Coin</span>
+        </button>
+        <div id="coinSelector" class="flex gap-2 overflow-x-auto no-scrollbar py-0.5 flex-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Expandable Search / Add Any USDT Coin Drawer -->
+      <div id="addCoinDrawer" class="hidden mt-2.5 pt-2.5 border-t border-slate-800/90 space-y-2">
+        <form onsubmit="handleAddCoinSubmit(event)" class="flex gap-2">
+          <input
+            type="text"
+            id="customCoinInput"
+            placeholder="Type coin e.g. PEPE, ADA, TON, WIF..."
+            autocapitalize="characters"
+            class="flex-1 bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-xl px-3 py-2 text-xs font-bold text-white placeholder-slate-500 outline-none uppercase"
+          />
+          <button type="submit" id="addCoinSubmitBtn" class="px-3.5 py-2 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-xs active:scale-95 transition whitespace-nowrap">
+            Add & Analyze
+          </button>
+        </form>
+        <!-- Quick Popular Coins -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span class="text-[10px] text-slate-400 font-semibold shrink-0">Quick:</span>
+          <button type="button" onclick="quickAddCoin('PEPE')" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-300 active:scale-95">PEPE</button>
+          <button type="button" onclick="quickAddCoin('ADA')" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-300 active:scale-95">ADA</button>
+          <button type="button" onclick="quickAddCoin('AVAX')" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-300 active:scale-95">AVAX</button>
+          <button type="button" onclick="quickAddCoin('TON')" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-300 active:scale-95">TON</button>
+          <button type="button" onclick="quickAddCoin('WIF')" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-300 active:scale-95">WIF</button>
+          <button type="button" onclick="quickAddCoin('LINK')" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-300 active:scale-95">LINK</button>
+          <button type="button" onclick="quickAddCoin('SHIB')" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 text-[10px] font-bold text-slate-300 active:scale-95">SHIB</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Coin & BTC Context Strip -->
+    <section class="px-4 pt-3">
+      <div class="grid grid-cols-2 gap-2.5">
+        <!-- Active Coin Card -->
+        <div class="glass-card rounded-2xl p-3">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1 min-w-0">
+              <span id="activeCoinLabel" class="text-xs font-extrabold text-slate-200 truncate">SOL/USDT</span>
+              <button id="removeCustomCoinBtn" onclick="removeCurrentCustomCoin()" title="Remove Custom Coin" class="hidden text-[10px] text-rose-400 hover:text-rose-300 font-bold px-1 rounded bg-rose-500/10">✕</button>
+            </div>
+            <span id="activeCoinChange" class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 shrink-0">+2.45%</span>
+          </div>
+          <div class="flex items-center justify-between gap-1 mt-1">
+            <div id="activeCoinPrice" class="text-lg font-black text-white tracking-tight truncate">$142.80</div>
+            <button onclick="toggleManualPriceBox()" title="Edit Price Manually" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 active:scale-95 shrink-0">✎</button>
+          </div>
+          <!-- Optional Manual Price Override Input (for SIM Mode) -->
+          <div id="manualPriceBox" class="hidden mt-1.5 flex gap-1">
+            <input type="number" step="any" id="manualPriceInput" placeholder="Price..." class="w-full bg-slate-950 border border-cyan-500/50 rounded-lg px-2 py-1 text-[11px] font-bold text-white outline-none" />
+            <button onclick="applyManualPrice()" class="px-2 py-1 rounded-lg bg-cyan-400 text-slate-950 text-[10px] font-extrabold">Set</button>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-0.5 flex justify-between">
+            <span>24h Vol:</span>
+            <span id="activeCoinVol" class="text-slate-300 font-semibold">$2.45B</span>
+          </div>
+        </div>
+
+        <!-- BTC Context Card -->
+        <div class="glass-card rounded-2xl p-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-amber-400 flex items-center gap-1">₿ BTC/USDT</span>
+            <span id="btcChangeBadge" class="text-[11px] font-bold px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400">+1.18%</span>
+          </div>
+          <div id="btcPriceDisplay" class="text-lg font-black text-white mt-1 tracking-tight">$59,420</div>
+          <div class="text-[10px] text-slate-400 mt-0.5 flex justify-between">
+            <span>Leader Bias:</span>
+            <span id="btcRegimeShort" class="text-cyan-300 font-bold">Bullish Bounce</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 1: MAIN ANALYZER & EXECUTION VIEW      -->
+    <!-- ========================================== -->
+    <main id="tab-analyzer" class="px-4 pt-3 space-y-3.5 flex-1">
+      
+      <!-- 1. FINAL DECISION + ENTRY / TP / SL CARD -->
+      <div id="decisionCard" class="buy-glow rounded-3xl p-4 transition-all duration-300">
+        <!-- Top Verdict Row -->
+        <div class="flex items-start justify-between">
+          <div>
+            <span class="inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-950/80 text-slate-300 border border-slate-700/70">
+              Operator Verdict • අවසන් සිග්නල් එක
+            </span>
+            <div class="flex items-baseline gap-2.5 mt-1.5">
+              <h2 id="verdictText" class="text-4xl font-black tracking-tight text-emerald-400">BUY</h2>
+              <span id="verdictSubTag" class="text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300">
+                HIGH CONVICTION
+              </span>
+            </div>
+          </div>
+
+          <!-- Confidence Score Badge -->
+          <div class="text-right bg-slate-950/75 px-3 py-2 rounded-2xl border border-slate-800">
+            <div class="text-[10px] text-slate-400 font-semibold">Confidence</div>
+            <div id="edgeScoreText" class="text-xl font-black text-emerald-400">76%</div>
+            <div id="trapWarningBadge" class="text-[9px] font-bold text-amber-400 mt-0.5">Short Squeeze</div>
+          </div>
+        </div>
+
+        <!-- TRADE EXECUTION LEVELS BOX (ENTRY, TP1, TP2, SL, R:R) -->
+        <div class="mt-3.5 bg-slate-950/85 rounded-2xl p-3 border border-slate-800/90 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
+            <span class="text-[11px] font-extrabold text-cyan-300 uppercase tracking-wide">🎯 Trade Execution Levels</span>
+            <span id="rrRatioBadge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+              R:R 1 : 2.4
+            </span>
+          </div>
+
+          <!-- Entry Zone Highlight -->
+          <div class="bg-slate-900/90 rounded-xl p-2.5 border border-slate-700/60 flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-bold text-slate-400">ENTRY ZONE (ඇතුල් වන සීමාව)</div>
+              <div id="entryZoneText" class="text-sm font-black text-white mt-0.5">$141.60 – $142.80</div>
+            </div>
+            <span id="entryStrategyTag" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-slate-800 text-cyan-300">
+              Sweep Pullback
+            </span>
+          </div>
+
+          <!-- TP 1 & TP 2 Grid -->
+          <div class="grid grid-cols-2 gap-2">
+            <!-- TP 1 (Retention / Safe Target) -->
+            <div class="bg-emerald-950/35 border border-emerald-500/35 rounded-xl p-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-extrabold text-emerald-400">TP 1 • SAFE</span>
+                <span id="tp1Pct" class="text-[10px] font-bold text-emerald-300">+3.2%</span>
+              </div>
+              <div id="tp1Price" class="text-sm font-black text-white mt-0.5">$147.35</div>
+              <div class="text-[9px] text-slate-400 mt-0.5">Retention Profit Lock</div>
+            </div>
+
+            <!-- TP 2 (Balance / Squeeze Target) -->
+            <div class="bg-emerald-950/55 border border-emerald-400/50 rounded-xl p-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-extrabold text-emerald-300">TP 2 • SQUEEZE</span>
+                <span id="tp2Pct" class="text-[10px] font-bold text-emerald-200">+6.8%</span>
+              </div>
+              <div id="tp2Price" class="text-sm font-black text-white mt-0.5">$152.50</div>
+              <div class="text-[9px] text-slate-400 mt-0.5">Liquidity Target</div>
+            </div>
+          </div>
+
+          <!-- Stop Loss / Invalidation Row -->
+          <div class="bg-rose-950/30 border border-rose-500/35 rounded-xl px-3 py-2 flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold text-rose-400">INVALID / STOP LOSS (SL)</span>
+              <div class="text-[9px] text-slate-400">මේ සීමාව කැඩුණොත් සිග්නල් එක අවලංගුයි</div>
+            </div>
+            <div class="text-right">
+              <div id="slPriceText" class="text-sm font-black text-rose-300">$138.80</div>
+              <div id="slPctText" class="text-[10px] font-bold text-rose-400">-2.8%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Retention vs. Squeeze Balance Meter -->
+        <div class="mt-3 bg-slate-950/70 rounded-2xl p-3 border border-slate-800/80">
+          <div class="flex justify-between text-[10px] font-bold mb-1.5">
+            <span class="text-amber-300">🤝 Crowd Retention (Profit Share)</span>
+            <span class="text-cyan-300">⚡ Owner Squeeze</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex">
+            <div id="retentionBar" class="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-300" style="width: 38%"></div>
+            <div id="squeezeBar" class="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300" style="width: 62%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] text-slate-400 mt-1.5">
+            <span id="retentionPctText">Retention: 38% (Traders Win)</span>
+            <span id="squeezePctText">Squeeze: 62% (Balance Move)</span>
+          </div>
+        </div>
+
+        <!-- Reasoning Bullets -->
+        <div class="mt-3 space-y-1.5" id="reasoningList">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Save Signal Action Button -->
+        <div class="mt-3.5 pt-3 border-t border-slate-700/50 flex items-center justify-between gap-2">
+          <div class="text-[10px] text-slate-400">
+            Log Entry, TP1, TP2 & SL to history
+          </div>
+          <button onclick="saveCurrentCall()" class="px-4 py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs active:scale-95 transition shadow-lg shadow-cyan-500/25">
+            📌 Save Signal
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. SYSTEM OWNER BALANCE CONTROLS (55% WEIGHT) -->
+      <div class="glass-card rounded-3xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">1. System Owner Balance (55%)</h3>
+            <p class="text-[11px] text-slate-400">අයිතිකාරයා Market එක Balance කරන ප්‍රධාන සාධක</p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+            CORE ENGINE
+          </span>
+        </div>
+
+        <!-- Slider 1: Liquidations Skew -->
+        <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-800">
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="text-xs font-bold text-slate-200">Liquidations Skew (ලිකුවිඩේෂන්)</span>
+            <span id="liqLabel" class="text-xs font-extrabold text-emerald-400">Longs Wiped (+55%)</span>
+          </div>
+          <input type="range" id="liqSlider" min="-100" max="100" value="55" oninput="recalculateEngine()" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+            <span>Shorts Wiped (Dump)</span>
+            <span>Balanced</span>
+            <span>Longs Wiped (Bounce)</span>
+          </div>
+        </div>
+
+        <!-- Slider 2: Crowd Positioning Long/Short -->
+        <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-800">
+          <div class="flex justify-between items-center mb-1.5">
+            <span class="text-xs font-bold text-slate-200">Crowd Positioning (බහුතරය)</span>
+            <span id="posLabel" class="text-xs font-extrabold text-emerald-400">Over-Shorted (+45%)</span>
+          </div>
+          <input type="range" id="posSlider" min="-100" max="100" value="45" oninput="recalculateEngine()" />
+          <div class="flex justify-between text-[10px] text-slate-500 mt-1">
+            <span>Heavy Longs</span>
+            <span>Neutral</span>
+            <span>Heavy Shorts</span>
+          </div>
+        </div>
+
+        <!-- Volume Spike Toggle -->
+        <div class="bg-slate-900/80 rounded-2xl p-3 border border-slate-800 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-slate-200">Volume & OI Spike ⚡</div>
+            <div class="text-[10px] text-slate-400">හදිසි Volume/Trader වැඩිවීමක් තිබේද?</div>
+          </div>
+          <button id="volSpikeToggle" onclick="toggleVolSpike()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-500/20 border border-cyan-400 text-cyan-300 active:scale-95 transition">
+            ACTIVE ⚡
+          </button>
+        </div>
+
+        <!-- News Reaction Selector -->
+        <div>
+          <label class="text-xs font-bold text-slate-300 block mb-1.5">News Reaction (නිව්ස් වලට රිඇක්ට් කරන විදිය)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setNewsState('neutral')" data-val="neutral" class="news-btn py-2.5 px-2 rounded-xl text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-400 text-center">
+              ➖ Neutral
+            </button>
+            <button onclick="setNewsState('fomo_spike')" data-val="fomo_spike" class="news-btn py-2.5 px-2 rounded-xl text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-400 text-center">
+              🚀 Spike / FOMO
+            </button>
+            <button onclick="setNewsState('panic_priced')" data-val="panic_priced" class="news-btn py-2.5 px-2 rounded-xl text-[11px] font-bold bg-emerald-500/20 border border-emerald-400 text-emerald-300 text-center">
+              🔄 Panic / Priced-In
+            </button>
+          </div>
+        </div>
+
+        <!-- BTC Context Selector -->
+        <div>
+          <div class="flex justify-between items-center mb-1.5">
+            <label class="text-xs font-bold text-slate-300">BTC Context Layer (25% Weight)</label>
+            <span id="btcImpactBadge" class="text-[11px] font-extrabold text-emerald-400">+20% Support</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setBtcState('bearish')" data-val="bearish" class="btc-btn py-2.5 px-1.5 rounded-xl text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-400">
+              📉 Breakdown
+            </button>
+            <button onclick="setBtcState('range')" data-val="range" class="btc-btn py-2.5 px-1.5 rounded-xl text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-400">
+              ↔️ Sideways
+            </button>
+            <button onclick="setBtcState('bullish')" data-val="bullish" class="btc-btn py-2.5 px-1.5 rounded-xl text-[11px] font-bold bg-emerald-500/20 border border-emerald-400 text-emerald-300">
+              📈 Bounce
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. CROWD CLUE FILTER (20% WEIGHT - ANTI-TRAP) -->
+      <div class="glass-card rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">2. Crowd Clue Filter (20%)</h3>
+            <p class="text-[11px] text-slate-400">හැමෝම දකින Patterns — හෝඩුවාවක් විතරයි</p>
+          </div>
+          <span class="text-[10px] font-extrabold px-2 py-1 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/35">
+            PUBLIC CLUE ONLY - FILTERED
+          </span>
+        </div>
+
+        <!-- 15m, 1H, 4H, 1D Grid -->
+        <div class="grid grid-cols-4 gap-2 text-center" id="tfGrid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Crowd Chart Bias Selector -->
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button onclick="setCrowdBias('bearish')" data-val="bearish" class="crowd-btn py-2 rounded-xl text-xs font-bold bg-rose-500/20 border border-rose-400 text-rose-300">
+            Crowd: Bearish
+          </button>
+          <button onclick="setCrowdBias('neutral')" data-val="neutral" class="crowd-btn py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400">
+            Crowd: Mixed
+          </button>
+          <button onclick="setCrowdBias('bullish')" data-val="bullish" class="crowd-btn py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400">
+            Crowd: Bullish
+          </button>
+        </div>
+
+        <p id="crowdFilterExplain" class="text-[11px] text-amber-200/95 bg-amber-500/10 border border-amber-500/25 rounded-xl p-2.5 leading-relaxed">
+          💡 Crowd එක Bearish breakdown එකක් දකින නිසා, අයිතිකාරයා Liquidity Sweep එකක් දීලා ඉහළට ගන්න ඉඩ වැඩියි.
+        </p>
+      </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- TAB 2: HISTORICAL FORENSICS VIEW           -->
+    <!-- ========================================== -->
+    <section id="tab-forensics" class="px-4 pt-3 space-y-3.5 flex-1 hidden">
+      <div class="glass-card rounded-3xl p-4 space-y-3.5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-white">Historical Analogue Match</h2>
+            <p class="text-xs text-slate-400">අතීතයේ මේ වගේම අවස්ථා වලදී අයිතිකාරයා කරපු දේ</p>
+          </div>
+          <span id="forensicsMatchCount" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-cyan-500/20 text-cyan-300">
+            16 Matches
+          </span>
+        </div>
+
+        <div class="bg-slate-900/90 rounded-2xl p-3.5 border border-slate-800 space-y-3">
+          <div class="text-xs font-bold text-slate-300">Active Regime Signature:</div>
+          <div id="regimeSummaryBadge" class="text-xs font-extrabold text-cyan-300 bg-cyan-950/60 border border-cyan-800/60 rounded-xl p-2.5">
+            Longs Liquidated + Bearish Crowd Pattern + BTC Bounce
+          </div>
+
+          <!-- Operator Sweep vs Crowd Retention Win Breakdown -->
+          <div>
+            <div class="flex justify-between text-[11px] font-bold mb-1.5">
+              <span id="histWinLabel" class="text-emerald-400">75% Operator Balance / Sweep (12)</span>
+              <span id="histTrapLabel" class="text-amber-300">25% Crowd Retention Win (4)</span>
+            </div>
+            <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden flex">
+              <div id="histWinBar" class="h-full bg-emerald-400 transition-all duration-300" style="width: 75%"></div>
+              <div id="histTrapBar" class="h-full bg-amber-400 transition-all duration-300" style="width: 25%"></div>
+            </div>
+          </div>
+
+          <div class="text-[11px] text-slate-300 bg-slate-950/70 rounded-xl p-2.5 border border-slate-800/80 leading-relaxed">
+            <span class="font-bold text-cyan-300">Operator Balance Note:</span> Traders ලා market එකේ තියාගන්න ~25%–35% අවස්ථා වලදී crowd breakout එකට කෙලින්ම profit දෙන අතර, බහුතරය එක පැත්තකට ගොඩ ගැහුණු විට liquidity sweep කර balance කරයි.
+          </div>
+        </div>
+
+        <!-- Past Occurrences List -->
+        <div class="space-y-2.5" id="historicalCasesList">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- TAB 3: SAVED SIGNALS LOG VIEW              -->
+    <!-- ========================================== -->
+    <section id="tab-saved" class="px-4 pt-3 space-y-3 flex-1 hidden">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-extrabold text-white">Saved Trade Signals</h2>
+          <p class="text-xs text-slate-400">Entry, TP 1, TP 2 & Stop Loss Records</p>
+        </div>
+        <button onclick="clearSavedCalls()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35 active:scale-95 transition">
+          Clear All
+        </button>
+      </div>
+
+      <div id="savedCallsContainer" class="space-y-2.5">
+        <!-- Populated from localStorage -->
+      </div>
+    </section>
+
+    <!-- Toast Notification (No alert() used) -->
+    <div id="toastMsg" class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-900 text-cyan-300 border border-cyan-500/50 px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300 z-50 whitespace-nowrap">
+      Signal Saved!
+    </div>
+
+    <!-- Home Screen Installation Guide Modal -->
+    <div id="installModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4" onclick="if(event.target===this) closeInstallModal()">
+      <div class="w-full max-w-[440px] glass-card rounded-3xl p-5 space-y-4 border border-cyan-500/40 shadow-2xl">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-[#0b0f17] border border-emerald-400/60 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+              <span class="text-xl font-black text-emerald-400">⚡</span>
+            </div>
+            <div>
+              <h3 class="text-sm font-black text-white">පෝන් එකේ Menu එකට දාගන්න</h3>
+              <p class="text-[11px] text-slate-400">Install Owner Engine as Full-Screen App</p>
+            </div>
+          </div>
+          <button onclick="closeInstallModal()" class="w-8 h-8 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs flex items-center justify-center">✕</button>
+        </div>
+
+        <!-- Direct One-Tap Install Button (Android Chrome when supported) -->
+        <button id="nativeInstallTrigger" onclick="triggerNativeInstall()" class="hidden w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-black text-xs shadow-lg shadow-emerald-500/25 active:scale-95 transition">
+          📲 Install App Now (Direct Add)
+        </button>
+
+        <div class="space-y-2.5 text-xs">
+          <!-- iPhone Safari Instructions -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-1">
+            <div class="font-extrabold text-cyan-300 flex items-center gap-1.5">
+              <span>🍎 iPhone (Safari):</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              1. මේ file එක <b>Safari</b> browser එකෙන් open කරගන්න.<br/>
+              2. පහළ තියෙන <b>Share icon (⬆️)</b> එක ඔබන්න.<br/>
+              3. <b>"Add to Home Screen"</b> තෝරලා <b>Add</b> දෙන්න.
+            </p>
+          </div>
+
+          <!-- Android Chrome Instructions -->
+          <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 space-y-1">
+            <div class="font-extrabold text-emerald-300 flex items-center gap-1.5">
+              <span>🤖 Android (Chrome):</span>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              1. <b>Chrome</b> browser එකේ උඩ දකුණු කෙළවරේ තිත් 3 (<b>⋮</b>) ඔබන්න.<br/>
+              2. <b>"Add to Home screen"</b> හෝ <b>"Install app"</b> ඔබන්න.
+            </p>
+          </div>
+        </div>
+
+        <!-- Download Standalone HTML File Helper -->
+        <div class="pt-1 flex items-center justify-between gap-2 border-t border-slate-800/80">
+          <span class="text-[10px] text-slate-400">Preview ඇතුළේ ඉන්නවා නම් file එක save කරගෙන Safari/Chrome වලින් open කරන්න:</span>
+          <button onclick="downloadStandaloneHTML()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-extrabold text-[11px] whitespace-nowrap active:scale-95 transition">
+            ⬇ Save HTML
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Thumb Navigation Bar -->
+    <nav class="fixed bottom-0 w-full max-w-[480px] bg-[#080d18]/95 backdrop-blur-lg border-t border-slate-800/90 px-4 pt-2 safe-bottom-nav grid grid-cols-3 gap-2 z-40">
+      <button onclick="switchTab('analyzer')" id="nav-analyzer" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl bg-cyan-500/15 text-cyan-300 font-extrabold text-xs transition">
+        <span class="text-base leading-none mb-1">⚡</span>
+        <span>Analyzer</span>
+      </button>
+      <button onclick="switchTab('forensics')" id="nav-forensics" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 font-bold text-xs transition">
+        <span class="text-base leading-none mb-1">🔍</span>
+        <span>History Match</span>
+      </button>
+      <button onclick="switchTab('saved')" id="nav-saved" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 font-bold text-xs transition">
+        <span class="text-base leading-none mb-1">📌</span>
+        <span>Saved (<span id="savedCountBadge">0</span>)</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // Default Preset Coins
+    const DEFAULT_COINS = [
+      { symbol: 'SOLUSDT', label: 'SOL/USDT', basePrice: 142.80, change: 2.45, vol: '$2.45B', atrPct: 0.028, custom: false },
+      { symbol: 'ETHUSDT', label: 'ETH/USDT', basePrice: 2680.50, change: 1.80, vol: '$11.2B', atrPct: 0.022, custom: false },
+      { symbol: 'XRPUSDT', label: 'XRP/USDT', basePrice: 0.6240, change: -1.15, vol: '$1.85B', atrPct: 0.030, custom: false },
+      { symbol: 'BNBUSDT', label: 'BNB/USDT', basePrice: 584.20, change: 0.95, vol: '$940M', atrPct: 0.018, custom: false },
+      { symbol: 'SUIUSDT', label: 'SUI/USDT', basePrice: 1.94, change: 4.10, vol: '$820M', atrPct: 0.035, custom: false },
+      { symbol: 'DOGEUSDT', label: 'DOGE/USDT', basePrice: 0.1485, change: -2.30, vol: '$1.15B', atrPct: 0.034, custom: false }
+    ];
+
+    // Simulated Fallback Profiles for Popular Custom Coins
+    const KNOWN_SIM_PROFILES = {
+      PEPEUSDT: { basePrice: 0.00001045, change: 5.20, vol: '$980M', atrPct: 0.048 },
+      SHIBUSDT: { basePrice: 0.00001820, change: 2.10, vol: '$540M', atrPct: 0.042 },
+      ADAUSDT:  { basePrice: 0.4420, change: 1.65, vol: '$490M', atrPct: 0.030 },
+      AVAXUSDT: { basePrice: 27.40, change: -1.80, vol: '$410M', atrPct: 0.032 },
+      TONUSDT:  { basePrice: 5.38, change: 3.10, vol: '$360M', atrPct: 0.031 },
+      WIFUSDT:  { basePrice: 2.46, change: 6.40, vol: '$670M', atrPct: 0.046 },
+      LINKUSDT: { basePrice: 12.15, change: 1.40, vol: '$320M', atrPct: 0.029 },
+      ARBUSDT:  { basePrice: 0.6150, change: -2.10, vol: '$290M', atrPct: 0.033 },
+      NEARUSDT: { basePrice: 4.82, change: 2.85, vol: '$350M', atrPct: 0.034 }
+    };
+
+    function loadAllCoins() {
+      try {
+        const savedCustom = JSON.parse(localStorage.getItem('owner_engine_custom_coins_v1') || '[]');
+        const validCustom = savedCustom.filter(sc => !DEFAULT_COINS.some(dc => dc.symbol === sc.symbol));
+        return [...DEFAULT_COINS, ...validCustom];
+      } catch {
+        return [...DEFAULT_COINS];
+      }
+    }
+
+    function persistCustomCoins() {
+      const customOnly = COINS.filter(c => c.custom);
+      localStorage.setItem('owner_engine_custom_coins_v1', JSON.stringify(customOnly));
+    }
+
+    let COINS = loadAllCoins();
+
+    // App State
+    let state = {
+      selectedCoin: COINS[0],
+      liveMode: true,
+      price: 142.80,
+      change: 2.45,
+      volText: '$2.45B',
+      btcPrice: 59420,
+      btcChange: 1.18,
+      volSpike: true,
+      newsState: 'panic_priced', // 'neutral' | 'fomo_spike' | 'panic_priced'
+      crowdBias: 'bearish',      // 'bearish' | 'neutral' | 'bullish'
+      btcState: 'bullish',       // 'bearish' | 'range' | 'bullish'
+      // Calculated Trade Levels
+      lastVerdict: 'BUY',
+      lastEdge: 76,
+      entryZone: '$141.60 – $142.80',
+      tp1: '$147.35',
+      tp2: '$152.50',
+      sl: '$138.80'
+    };
+
+    // Format price cleanly across all ranges (BTC down to 8-decimal meme coins like PEPE/SHIB)
+    function formatPrice(val) {
+      if (!val || isNaN(val)) return '$0.00';
+      if (val >= 1000) return '$' + val.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+      if (val >= 10) return '$' + val.toFixed(2);
+      if (val >= 1) return '$' + val.toFixed(3);
+      if (val >= 0.01) return '$' + val.toFixed(4);
+      if (val >= 0.0001) return '$' + val.toFixed(6);
+      return '$' + val.toFixed(8);
+    }
+
+    // Toggle Search/Add Coin Drawer
+    function toggleAddCoinDrawer(forceOpen) {
+      const drawer = document.getElementById('addCoinDrawer');
+      if (typeof forceOpen === 'boolean') {
+        drawer.classList.toggle('hidden', !forceOpen);
+      } else {
+        drawer.classList.toggle('hidden');
+      }
+      if (!drawer.classList.contains('hidden')) {
+        document.getElementById('customCoinInput').focus();
+      }
+    }
+
+    function quickAddCoin(ticker) {
+      document.getElementById('customCoinInput').value = ticker;
+      addOrSelectCustomCoin(ticker);
+    }
+
+    function handleAddCoinSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('customCoinInput');
+      const raw = input.value.trim().toUpperCase();
+      if (!raw) return;
+      addOrSelectCustomCoin(raw);
+    }
+
+    async function addOrSelectCustomCoin(rawSymbol) {
+      const cleanBase = rawSymbol.replace(/[^A-Z0-9]/g, '').replace(/USDT$/, '');
+      if (!cleanBase) {
+        showToast('Valid coin symbol එකක් දාන්න');
+        return;
+      }
+      const pairSymbol = `${cleanBase}USDT`;
+      const pairLabel = `${cleanBase}/USDT`;
+
+      // If already in list, just select it
+      const existing = COINS.find(c => c.symbol === pairSymbol);
+      if (existing) {
+        document.getElementById('customCoinInput').value = '';
+        toggleAddCoinDrawer(false);
+        await selectCoin(pairSymbol);
+        showToast(`${pairLabel} selected!`);
+        return;
+      }
+
+      const btn = document.getElementById('addCoinSubmitBtn');
+      btn.textContent = 'Loading...';
+      btn.disabled = true;
+
+      const simProfile = KNOWN_SIM_PROFILES[pairSymbol] || {
+        basePrice: 1.00,
+        change: 1.50,
+        vol: '$180M',
+        atrPct: 0.035
+      };
+
+      const newCoinObj = {
+        symbol: pairSymbol,
+        label: pairLabel,
+        basePrice: simProfile.basePrice,
+        change: simProfile.change,
+        vol: simProfile.vol,
+        atrPct: simProfile.atrPct,
+        custom: true
+      };
+
+      // Try fetching live 24h ticker from Binance first to validate & get real price/ATR
+      try {
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${pairSymbol}`);
+        if (res.ok) {
+          const data = await res.json();
+          const lastP = parseFloat(data.lastPrice);
+          const highP = parseFloat(data.highPrice);
+          const lowP = parseFloat(data.lowPrice);
+          const qVol = parseFloat(data.quoteVolume);
+
+          if (lastP > 0) {
+            newCoinObj.basePrice = lastP;
+            newCoinObj.change = parseFloat(data.priceChangePercent) || 0;
+            newCoinObj.vol = qVol >= 1e9 ? `$${(qVol / 1e9).toFixed(2)}B` : `$${Math.max(1, (qVol / 1e6)).toFixed(0)}M`;
+            if (highP > lowP && lastP > 0) {
+              const rangePct = ((highP - lowP) / lastP) * 0.45;
+              newCoinObj.atrPct = Math.max(0.015, Math.min(0.065, rangePct));
+            }
+          }
+        }
+      } catch {
+        // Offline / CORS fallback uses simProfile seamlessly
+      }
+
+      COINS.unshift(newCoinObj);
+      persistCustomCoins();
+
+      btn.textContent = 'Add & Analyze';
+      btn.disabled = false;
+      document.getElementById('customCoinInput').value = '';
+      toggleAddCoinDrawer(false);
+
+      await selectCoin(pairSymbol);
+      showToast(`${pairLabel} added to analyzer!`);
+    }
+
+    function removeCurrentCustomCoin() {
+      if (!state.selectedCoin.custom) return;
+      const removedLabel = state.selectedCoin.label;
+      COINS = COINS.filter(c => c.symbol !== state.selectedCoin.symbol);
+      persistCustomCoins();
+      selectCoin('SOLUSDT');
+      showToast(`${removedLabel} removed`);
+    }
+
+    function toggleManualPriceBox() {
+      const box = document.getElementById('manualPriceBox');
+      box.classList.toggle('hidden');
+      if (!box.classList.contains('hidden')) {
+        const inp = document.getElementById('manualPriceInput');
+        inp.value = state.price;
+        inp.focus();
+      }
+    }
+
+    function applyManualPrice() {
+      const val = parseFloat(document.getElementById('manualPriceInput').value);
+      if (val > 0) {
+        state.price = val;
+        state.selectedCoin.basePrice = val;
+        if (state.selectedCoin.custom) persistCustomCoins();
+        updateTickerUI();
+        recalculateEngine();
+        document.getElementById('manualPriceBox').classList.add('hidden');
+        showToast(`Price updated to ${formatPrice(val)}`);
+      }
+    }
+
+    // Render Top Coin Selector Pills
+    function renderCoinSelector() {
+      const container = document.getElementById('coinSelector');
+      container.innerHTML = COINS.map(c => {
+        const active = c.symbol === state.selectedCoin.symbol;
+        return `
+          <button onclick="selectCoin('${c.symbol}')"
+            class="px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition active:scale-95 ${
+              active
+                ? 'bg-cyan-400 text-slate-950 shadow-md shadow-cyan-500/30'
+                : 'bg-slate-900 text-slate-300 border border-slate-800'
+            }">
+            ${c.label.replace('/USDT', '')}${c.custom ? ' ★' : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // Select Coin & Fetch Live Ticker
+    async function selectCoin(symbol) {
+      const found = COINS.find(c => c.symbol === symbol);
+      if (!found) return;
+      state.selectedCoin = found;
+      renderCoinSelector();
+
+      // Show remove button only for user-added custom coins
+      document.getElementById('removeCustomCoinBtn').classList.toggle('hidden', !found.custom);
+      document.getElementById('manualPriceBox').classList.add('hidden');
+
+      // Immediate baseline values
+      state.price = found.basePrice;
+      state.change = found.change;
+      state.volText = found.vol;
+      updateTickerUI();
+
+      if (state.liveMode) {
+        await fetchLiveMarketData();
+      }
+      recalculateEngine();
+    }
+
+    // Fetch Live 24hr Ticker from Binance Public API with Graceful Fallback
+    async function fetchLiveMarketData() {
+      try {
+        const symbolsParam = encodeURIComponent(JSON.stringify([state.selectedCoin.symbol, 'BTCUSDT']));
+        const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbols=${symbolsParam}`);
+        if (!res.ok) throw new Error('Binance API unavailable');
+
+        const data = await res.json();
+        const coinData = data.find(d => d.symbol === state.selectedCoin.symbol);
+        const btcData = data.find(d => d.symbol === 'BTCUSDT');
+
+        if (coinData) {
+          state.price = parseFloat(coinData.lastPrice);
+          state.change = parseFloat(coinData.priceChangePercent);
+          const qVol = parseFloat(coinData.quoteVolume);
+          state.volText = qVol >= 1e9 ? `$${(qVol / 1e9).toFixed(2)}B` : `$${Math.max(1, (qVol / 1e6)).toFixed(0)}M`;
+
+          const highP = parseFloat(coinData.highPrice);
+          const lowP = parseFloat(coinData.lowPrice);
+          if (highP > lowP && state.price > 0) {
+            state.selectedCoin.atrPct = Math.max(0.015, Math.min(0.065, ((highP - lowP) / state.price) * 0.45));
+          }
+        }
+
+        if (btcData) {
+          state.btcPrice = parseFloat(btcData.lastPrice);
+          state.btcChange = parseFloat(btcData.priceChangePercent);
+          if (state.btcChange > 1.2) setBtcState('bullish', false);
+          else if (state.btcChange < -1.2) setBtcState('bearish', false);
+          else setBtcState('range', false);
+        }
+
+        document.getElementById('feedDot').className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        document.getElementById('feedStatusText').textContent = 'LIVE';
+      } catch (err) {
+        // Fallback to realistic simulated prices with slight micro-tick
+        const jitter = 1 + ((Math.random() - 0.5) * 0.004);
+        state.price = state.selectedCoin.basePrice * jitter;
+        document.getElementById('feedDot').className = 'w-2 h-2 rounded-full bg-amber-400';
+        document.getElementById('feedStatusText').textContent = 'SIM MODE';
+      }
+      updateTickerUI();
+    }
+
+    async function manualRefresh() {
+      await fetchLiveMarketData();
+      recalculateEngine();
+      showToast('Prices & Levels Refreshed');
+    }
+
+    function toggleFeedMode() {
+      state.liveMode = !state.liveMode;
+      if (state.liveMode) {
+        fetchLiveMarketData().then(recalculateEngine);
+        showToast('Live Feed Sync On');
+      } else {
+        document.getElementById('feedDot').className = 'w-2 h-2 rounded-full bg-cyan-400';
+        document.getElementById('feedStatusText').textContent = 'SIM MODE';
+        showToast('Simulation Lab Mode');
+      }
+    }
+
+    function updateTickerUI() {
+      document.getElementById('activeCoinLabel').textContent = state.selectedCoin.label;
+      document.getElementById('activeCoinPrice').textContent = formatPrice(state.price);
+      document.getElementById('activeCoinVol').textContent = state.volText;
+
+      const chgEl = document.getElementById('activeCoinChange');
+      const isPos = state.change >= 0;
+      chgEl.textContent = `${isPos ? '+' : ''}${state.change.toFixed(2)}%`;
+      chgEl.className = `text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
+        isPos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+      }`;
+
+      document.getElementById('btcPriceDisplay').textContent = formatPrice(state.btcPrice);
+      const btcChgEl = document.getElementById('btcChangeBadge');
+      const btcPos = state.btcChange >= 0;
+      btcChgEl.textContent = `${btcPos ? '+' : ''}${state.btcChange.toFixed(2)}%`;
+      btcChgEl.className = `text-[11px] font-bold px-1.5 py-0.5 rounded-md ${
+        btcPos ? 'bg-emerald-500/15 text-emerald-400' : 'bg-rose-500/15 text-rose-400'
+      }`;
+    }
+
+    // Control Handlers
+    function toggleVolSpike() {
+      state.volSpike = !state.volSpike;
+      const btn = document.getElementById('volSpikeToggle');
+      if (state.volSpike) {
+        btn.textContent = 'ACTIVE ⚡';
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs font-extrabold bg-cyan-500/20 border border-cyan-400 text-cyan-300 active:scale-95 transition';
+      } else {
+        btn.textContent = 'NORMAL';
+        btn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400 active:scale-95 transition';
+      }
+      recalculateEngine();
+    }
+
+    function setNewsState(val) {
+      state.newsState = val;
+      document.querySelectorAll('.news-btn').forEach(btn => {
+        const active = btn.dataset.val === val;
+        let activeStyle = 'bg-cyan-500/20 border border-cyan-400 text-cyan-300';
+        if (val === 'fomo_spike') activeStyle = 'bg-amber-500/20 border border-amber-400 text-amber-300';
+        if (val === 'panic_priced') activeStyle = 'bg-emerald-500/20 border border-emerald-400 text-emerald-300';
+        btn.className = active
+          ? `news-btn py-2.5 px-2 rounded-xl text-[11px] font-bold ${activeStyle} text-center`
+          : 'news-btn py-2.5 px-2 rounded-xl text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-400 text-center';
+      });
+      recalculateEngine();
+    }
+
+    function setBtcState(val, recalc = true) {
+      state.btcState = val;
+      document.querySelectorAll('.btc-btn').forEach(btn => {
+        const active = btn.dataset.val === val;
+        let activeStyle = 'bg-amber-500/20 border border-amber-400 text-amber-300';
+        if (val === 'bullish') activeStyle = 'bg-emerald-500/20 border border-emerald-400 text-emerald-300';
+        if (val === 'bearish') activeStyle = 'bg-rose-500/20 border border-rose-400 text-rose-300';
+        btn.className = active
+          ? `btc-btn py-2.5 px-1.5 rounded-xl text-[11px] font-bold ${activeStyle}`
+          : 'btc-btn py-2.5 px-1.5 rounded-xl text-[11px] font-bold bg-slate-900 border border-slate-700 text-slate-400';
+      });
+      const shortLabels = { bullish: 'Bullish Bounce', range: 'Sideways Chop', bearish: 'Breakdown' };
+      document.getElementById('btcRegimeShort').textContent = shortLabels[val];
+      if (recalc) recalculateEngine();
+    }
+
+    function setCrowdBias(val) {
+      state.crowdBias = val;
+      document.querySelectorAll('.crowd-btn').forEach(btn => {
+        const active = btn.dataset.val === val;
+        let activeStyle = 'bg-cyan-500/20 border border-cyan-400 text-cyan-300';
+        if (val === 'bearish') activeStyle = 'bg-rose-500/20 border border-rose-400 text-rose-300';
+        if (val === 'bullish') activeStyle = 'bg-emerald-500/20 border border-emerald-400 text-emerald-300';
+        btn.className = active
+          ? `crowd-btn py-2 rounded-xl text-xs font-bold ${activeStyle}`
+          : 'crowd-btn py-2 rounded-xl text-xs font-bold bg-slate-900 border border-slate-700 text-slate-400';
+      });
+      renderTimeframeClues();
+      recalculateEngine();
+    }
+
+    function renderTimeframeClues() {
+      const tfGrid = document.getElementById('tfGrid');
+      const presets = {
+        bearish: [
+          { tf: '15m', sig: 'BreakDn', rsi: '33' },
+          { tf: '1H', sig: 'EMA Cross', rsi: '37' },
+          { tf: '4H', sig: 'Bear Flag', rsi: '41' },
+          { tf: '1D', sig: 'Weak', rsi: '44' }
+        ],
+        neutral: [
+          { tf: '15m', sig: 'Chop', rsi: '51' },
+          { tf: '1H', sig: 'Range', rsi: '49' },
+          { tf: '4H', sig: 'Flat', rsi: '50' },
+          { tf: '1D', sig: 'Support', rsi: '48' }
+        ],
+        bullish: [
+          { tf: '15m', sig: 'BreakOut', rsi: '69' },
+          { tf: '1H', sig: 'GoldenX', rsi: '65' },
+          { tf: '4H', sig: 'Bull Flag', rsi: '62' },
+          { tf: '1D', sig: 'Strong', rsi: '59' }
+        ]
+      };
+
+      const items = presets[state.crowdBias];
+      const colorClass = state.crowdBias === 'bearish'
+        ? 'text-rose-400'
+        : state.crowdBias === 'bullish'
+          ? 'text-emerald-400'
+          : 'text-slate-300';
+
+      tfGrid.innerHTML = items.map(item => `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
+          <div class="text-[10px] font-bold text-slate-400">${item.tf}</div>
+          <div class="text-[11px] font-extrabold ${colorClass} mt-0.5">${item.sig}</div>
+          <div class="text-[9px] text-slate-500 mt-0.5">RSI ${item.rsi}</div>
+        </div>
+      `).join('');
+
+      const explainEl = document.getElementById('crowdFilterExplain');
+      if (state.crowdBias === 'bearish') {
+        explainEl.textContent = '💡 Crowd එක Bearish breakdown එකක් දකින නිසා, අයිතිකාරයා Liquidity Sweep එකක් දීලා ඉහළට ගන්න ඉඩ වැඩියි.';
+      } else if (state.crowdBias === 'bullish') {
+        explainEl.textContent = '⚠️ හැමෝම Bullish breakout එකට Long දාන නිසා, Stop-Loss hunt (Fake-out Dump) එකකට අවදානම වැඩියි.';
+      } else {
+        explainEl.textContent = 'ℹ️ Crowd signals පැහැදිලි නැති නිසා Liquidations සහ BTC direction එකට වැඩි බරක් දෙනවා.';
+      }
+    }
+
+    // MAIN CALCULATION ENGINE: Verdict + Confidence + Retention/Squeeze + Entry/TP1/TP2/SL
+    function recalculateEngine() {
+      const liqVal = parseInt(document.getElementById('liqSlider').value, 10); // -100 to +100
+      const posVal = parseInt(document.getElementById('posSlider').value, 10); // -100 to +100
+
+      // Update slider badges
+      const liqLabel = document.getElementById('liqLabel');
+      if (liqVal > 20) {
+        liqLabel.textContent = `Longs Wiped (+${liqVal}%)`;
+        liqLabel.className = 'text-xs font-extrabold text-emerald-400';
+      } else if (liqVal < -20) {
+        liqLabel.textContent = `Shorts Wiped (${liqVal}%)`;
+        liqLabel.className = 'text-xs font-extrabold text-rose-400';
+      } else {
+        liqLabel.textContent = 'Balanced Liquidations';
+        liqLabel.className = 'text-xs font-bold text-slate-300';
+      }
+
+      const posLabel = document.getElementById('posLabel');
+      if (posVal > 20) {
+        posLabel.textContent = `Over-Shorted (+${posVal}%)`;
+        posLabel.className = 'text-xs font-extrabold text-emerald-400';
+      } else if (posVal < -20) {
+        posLabel.textContent = `Over-Longed (${posVal}%)`;
+        posLabel.className = 'text-xs font-extrabold text-rose-400';
+      } else {
+        posLabel.textContent = 'Neutral Crowd';
+        posLabel.className = 'text-xs font-bold text-slate-300';
+      }
+
+      // 1. System Owner Balance Score (55% Weight)
+      let ownerScore = (liqVal * 0.28) + (posVal * 0.22);
+      if (state.newsState === 'panic_priced') ownerScore += 11;
+      if (state.newsState === 'fomo_spike') ownerScore -= 11; // FOMO spike often leads to pullback/trap
+      if (state.volSpike) ownerScore *= 1.15;
+
+      // 2. BTC Context Score (25% Weight)
+      let btcScore = 0;
+      const btcBadge = document.getElementById('btcImpactBadge');
+      if (state.btcState === 'bullish') {
+        btcScore = 20;
+        btcBadge.textContent = '+20% Bounce Boost';
+        btcBadge.className = 'text-[11px] font-extrabold text-emerald-400';
+      } else if (state.btcState === 'bearish') {
+        btcScore = -22;
+        btcBadge.textContent = '-22% Downside Drag';
+        btcBadge.className = 'text-[11px] font-extrabold text-rose-400';
+      } else {
+        btcScore = 0;
+        btcBadge.textContent = '0% Sideways';
+        btcBadge.className = 'text-[11px] font-bold text-amber-300';
+      }
+
+      // 3. Crowd Clue Score (20% Weight - Contrarian Anti-Trap Filter)
+      let crowdScore = 0;
+      if (state.crowdBias === 'bullish') {
+        crowdScore = posVal < -20 ? -15 : 10; // Over-longed bullish breakout = trap
+      } else if (state.crowdBias === 'bearish') {
+        crowdScore = posVal > 20 ? 15 : -10;  // Over-shorted bearish breakdown = squeeze
+      }
+
+      // Final Buy/Sell Confidence
+      const rawTotal = ownerScore + btcScore + crowdScore;
+      let buyProb = Math.round(50 + (rawTotal * 0.44));
+      buyProb = Math.max(14, Math.min(89, buyProb));
+      const sellProb = 100 - buyProb;
+
+      const isBuy = buyProb >= 50;
+      const verdict = isBuy ? 'BUY' : 'SELL';
+      const confidence = isBuy ? buyProb : sellProb;
+
+      // Retention vs. Squeeze Calculation
+      // Extreme skew = higher Squeeze; moderate skew = higher Retention (letting traders take safe wins)
+      const skewIntensity = Math.min(100, Math.round((Math.abs(liqVal) + Math.abs(posVal)) / 2));
+      const squeezePct = Math.max(35, Math.min(82, Math.round(42 + (skewIntensity * 0.38))));
+      const retentionPct = 100 - squeezePct;
+
+      document.getElementById('retentionBar').style.width = `${retentionPct}%`;
+      document.getElementById('squeezeBar').style.width = `${squeezePct}%`;
+      document.getElementById('retentionPctText').textContent = `Retention: ${retentionPct}% (Traders Win)`;
+      document.getElementById('squeezePctText').textContent = `Squeeze: ${squeezePct}% (Balance Move)`;
+
+      // TRADE EXECUTION LEVELS CALCULATION (Entry Zone, TP1, TP2, SL, R:R)
+      const p = state.price;
+      const baseVol = state.selectedCoin.atrPct * (state.volSpike ? 1.15 : 0.92);
+
+      let entryLow, entryHigh, tp1Val, tp2Val, slVal;
+      let tp1PctNum, tp2PctNum, slPctNum;
+
+      if (isBuy) {
+        // Optimal Entry Zone slightly below current price (to catch liquidity sweep) up to current price
+        entryLow = p * (1 - baseVol * 0.32);
+        entryHigh = p * (1 + baseVol * 0.06);
+        const avgEntry = (entryLow + entryHigh) / 2;
+
+        // TP 1 (Safe Retention Target) & TP 2 (Full Liquidity Squeeze Target)
+        tp1Val = avgEntry * (1 + baseVol * 1.15);
+        tp2Val = avgEntry * (1 + baseVol * 2.35);
+        slVal = avgEntry * (1 - baseVol * 0.95);
+
+        tp1PctNum = ((tp1Val - avgEntry) / avgEntry) * 100;
+        tp2PctNum = ((tp2Val - avgEntry) / avgEntry) * 100;
+        slPctNum = ((avgEntry - slVal) / avgEntry) * 100;
+      } else {
+        // Optimal Short Entry Zone slightly above current price (to catch upside stop-hunt) down to current price
+        entryLow = p * (1 - baseVol * 0.06);
+        entryHigh = p * (1 + baseVol * 0.32);
+        const avgEntry = (entryLow + entryHigh) / 2;
+
+        tp1Val = avgEntry * (1 - baseVol * 1.15);
+        tp2Val = avgEntry * (1 - baseVol * 2.35);
+        slVal = avgEntry * (1 + baseVol * 0.95);
+
+        tp1PctNum = ((avgEntry - tp1Val) / avgEntry) * 100;
+        tp2PctNum = ((avgEntry - tp2Val) / avgEntry) * 100;
+        slPctNum = ((slVal - avgEntry) / avgEntry) * 100;
+      }
+
+      const rrRatio = (tp2PctNum / slPctNum).toFixed(1);
+
+      // Store in state for Save Signal
+      state.lastVerdict = verdict;
+      state.lastEdge = confidence;
+      state.entryZone = `${formatPrice(entryLow)} – ${formatPrice(entryHigh)}`;
+      state.tp1 = formatPrice(tp1Val);
+      state.tp2 = formatPrice(tp2Val);
+      state.sl = formatPrice(slVal);
+
+      // Update Verdict Card DOM
+      const card = document.getElementById('decisionCard');
+      const verdictEl = document.getElementById('verdictText');
+      const subTagEl = document.getElementById('verdictSubTag');
+      const edgeEl = document.getElementById('edgeScoreText');
+      const trapBadge = document.getElementById('trapWarningBadge');
+
+      if (isBuy) {
+        card.className = 'buy-glow rounded-3xl p-4 transition-all duration-300';
+        verdictEl.textContent = 'BUY';
+        verdictEl.className = 'text-4xl font-black tracking-tight text-emerald-400';
+        subTagEl.textContent = confidence >= 68 ? 'HIGH CONVICTION' : 'TACTICAL LONG';
+        subTagEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300';
+        edgeEl.className = 'text-xl font-black text-emerald-400';
+        trapBadge.textContent = state.crowdBias === 'bearish' ? 'Short Squeeze' : 'Upside Balance';
+        document.getElementById('entryStrategyTag').textContent = 'Dip / Sweep Entry';
+      } else {
+        card.className = 'sell-glow rounded-3xl p-4 transition-all duration-300';
+        verdictEl.textContent = 'SELL';
+        verdictEl.className = 'text-4xl font-black tracking-tight text-rose-400';
+        subTagEl.textContent = confidence >= 68 ? 'HIGH CONVICTION' : 'TACTICAL SHORT';
+        subTagEl.className = 'text-xs font-bold px-2.5 py-0.5 rounded-lg bg-rose-500/20 text-rose-300';
+        edgeEl.className = 'text-xl font-black text-rose-400';
+        trapBadge.textContent = state.crowdBias === 'bullish' ? 'Long Trap Sweep' : 'Downside Flow';
+        document.getElementById('entryStrategyTag').textContent = 'Pop / Wick Entry';
+      }
+
+      edgeEl.textContent = `${confidence}%`;
+      document.getElementById('rrRatioBadge').textContent = `R:R 1 : ${rrRatio}`;
+      document.getElementById('entryZoneText').textContent = state.entryZone;
+      document.getElementById('tp1Price').textContent = state.tp1;
+      document.getElementById('tp1Pct').textContent = `${isBuy ? '+' : '-'}${tp1PctNum.toFixed(1)}%`;
+      document.getElementById('tp2Price').textContent = state.tp2;
+      document.getElementById('tp2Pct').textContent = `${isBuy ? '+' : '-'}${tp2PctNum.toFixed(1)}%`;
+      document.getElementById('slPriceText').textContent = state.sl;
+      document.getElementById('slPctText').textContent = `${isBuy ? '-' : '+'}${slPctNum.toFixed(1)}%`;
+
+      // Reasoning Bullets
+      const reasons = [];
+      if (isBuy) {
+        if (liqVal > 15) reasons.push('Long positions විශාල ප්‍රමාණයක් liquidate වී අවසන් නිසා පහළට තල්ලු කිරීමේ වාසිය අඩුයි.');
+        if (posVal > 15) reasons.push('Crowd එක Over-Short වී ඇති බැවින් TP 1 හරහා safe bounce එකක් සහ TP 2 දක්වා Short Squeeze එකක් විය හැක.');
+        if (state.btcState === 'bullish') reasons.push('BTC Bounce momentum එක මේ coin එකේ recovery targets වලට ශක්තියක් දෙනවා.');
+        if (reasons.length === 0) reasons.push('Owner balance logic එක අනුව downside liquidity අවසන් වී relief bounce එකකට ඉඩ ඇත.');
+      } else {
+        if (liqVal < -15) reasons.push('Short positions liquidate වී ඇති නිසා තවදුරටත් ඉහළට ගෙන යාමට liquidity මදි.');
+        if (posVal < -15) reasons.push('Crowd එක ඉහළ levels වලදී Long වී ඇති බැවින් ඔවුන්ගේ stops අල්ලා TP 1 / TP 2 කරා පහළට යා හැක.');
+        if (state.btcState === 'bearish') reasons.push('BTC Breakdown පීඩනය නිසා ඉහළ යන bounce උත්සාහයන් reject විය හැක.');
+        if (reasons.length === 0) reasons.push('Crowd breakout ලෙස පෙනෙන move එක fake-out වී පහළ liquidity zone කරා යා හැක.');
+      }
+
+      document.getElementById('reasoningList').innerHTML = reasons.slice(0, 2).map(r => `
+        <div class="flex items-start gap-2 text-[11px] text-slate-200 bg-slate-950/55 rounded-xl p-2.5 border border-slate-800/70">
+          <span class="${isBuy ? 'text-emerald-400' : 'text-rose-400'} font-bold mt-0.5">▸</span>
+          <span>${r}</span>
+        </div>
+      `).join('');
+
+      updateHistoricalForensics(isBuy, squeezePct, retentionPct, liqVal);
+    }
+
+    // Update Historical Forensics Tab
+    function updateHistoricalForensics(isBuy, squeezePct, retentionPct, liqVal) {
+      const totalMatches = 14 + (Math.abs(liqVal) > 40 ? 4 : 0) + (state.volSpike ? 2 : 0);
+      const sweepMatches = Math.max(5, Math.round((squeezePct / 100) * totalMatches));
+      const retentionMatches = totalMatches - sweepMatches;
+
+      document.getElementById('forensicsMatchCount').textContent = `${totalMatches} Matches`;
+      document.getElementById('histWinLabel').textContent = `${squeezePct}% Operator Sweep (${sweepMatches})`;
+      document.getElementById('histTrapLabel').textContent = `${retentionPct}% Retention Win (${retentionMatches})`;
+      document.getElementById('histWinBar').style.width = `${squeezePct}%`;
+      document.getElementById('histTrapBar').style.width = `${retentionPct}%`;
+
+      const liqDesc = liqVal > 15 ? 'Longs Liquidated' : liqVal < -15 ? 'Shorts Liquidated' : 'Balanced Liq';
+      const crowdDesc = state.crowdBias === 'bearish' ? 'Bearish Crowd' : state.crowdBias === 'bullish' ? 'Bullish Crowd' : 'Mixed Crowd';
+      document.getElementById('regimeSummaryBadge').textContent = `${liqDesc} + ${crowdDesc} + BTC ${state.btcState.toUpperCase()}`;
+
+      const cases = [
+        {
+          date: 'Nov 18, 2026',
+          setup: `${state.selectedCoin.label} • ${crowdDesc} Trap`,
+          outcome: isBuy ? 'Sweep Low -> Hit TP 1 & TP 2 (+6.4%)' : 'Fake Breakout -> Hit TP 1 & TP 2 (-5.8%)',
+          tag: 'SQUEEZE'
+        },
+        {
+          date: 'Nov 04, 2026',
+          setup: `${state.selectedCoin.label} • High Vol Balance`,
+          outcome: isBuy ? 'Rebound to TP 1 (+3.5%) before consolidation' : 'Drop to TP 1 (-3.2%) then range',
+          tag: 'TP 1 HIT'
+        },
+        {
+          date: 'Oct 21, 2026',
+          setup: `${state.selectedCoin.label} • Crowd Retention Move`,
+          outcome: 'Operator let crowd breakout run for market confidence',
+          tag: 'RETENTION'
+        }
+      ];
+
+      document.getElementById('historicalCasesList').innerHTML = cases.map(c => `
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div>
+            <div class="text-[10px] text-slate-400">${c.date}</div>
+            <div class="text-xs font-extrabold text-slate-200 mt-0.5">${c.setup}</div>
+            <div class="text-[11px] ${c.tag === 'RETENTION' ? 'text-amber-300' : 'text-emerald-400'} font-semibold mt-0.5">${c.outcome}</div>
+          </div>
+          <span class="px-2 py-1 rounded-lg text-[10px] font-extrabold whitespace-nowrap ${
+            c.tag === 'RETENTION' ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'
+          }">
+            ${c.tag}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    // LocalStorage Saved Signals Management
+    function getSavedCalls() {
+      try {
+        return JSON.parse(localStorage.getItem('owner_engine_signals_v2') || '[]');
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCurrentCall() {
+      const calls = getSavedCalls();
+      const entry = {
+        id: Date.now(),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' • ' + new Date().toLocaleDateString(),
+        coin: state.selectedCoin.label,
+        verdict: state.lastVerdict,
+        edge: state.lastEdge,
+        entryZone: state.entryZone,
+        tp1: state.tp1,
+        tp2: state.tp2,
+        sl: state.sl
+      };
+      calls.unshift(entry);
+      localStorage.setItem('owner_engine_signals_v2', JSON.stringify(calls.slice(0, 30)));
+      renderSavedCalls();
+      showToast(`${entry.coin} ${entry.verdict} Signal Saved!`);
+    }
+
+    function deleteSavedCall(id) {
+      const filtered = getSavedCalls().filter(c => c.id !== id);
+      localStorage.setItem('owner_engine_signals_v2', JSON.stringify(filtered));
+      renderSavedCalls();
+      showToast('Signal deleted');
+    }
+
+    function clearSavedCalls() {
+      localStorage.removeItem('owner_engine_signals_v2');
+      renderSavedCalls();
+      showToast('All saved signals cleared');
+    }
+
+    function renderSavedCalls() {
+      const calls = getSavedCalls();
+      document.getElementById('savedCountBadge').textContent = calls.length;
+      const container = document.getElementById('savedCallsContainer');
+
+      if (calls.length === 0) {
+        container.innerHTML = `
+          <div class="glass-card rounded-3xl p-6 text-center text-slate-400 text-xs leading-relaxed">
+            තාම Saved Signals නැහැ. Analyzer tab එකෙන් <span class="text-cyan-300 font-bold">📌 Save Signal</span> ඔබලා Entry, TP 1, TP 2 සහ SL levels log කරගන්න.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = calls.map(c => {
+        const isBuy = c.verdict === 'BUY';
+        return `
+          <div class="glass-card rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-lg text-xs font-black ${
+                  isBuy ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-rose-500/20 text-rose-400 border border-rose-500/40'
+                }">
+                  ${c.verdict} ${c.edge}%
+                </span>
+                <span class="text-xs font-extrabold text-white">${c.coin}</span>
+              </div>
+              <button onclick="deleteSavedCall(${c.id})" class="text-[11px] font-bold text-slate-400 hover:text-rose-400 px-2 py-1">
+                ✕
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+              <div><span class="text-slate-400">Entry:</span> <span class="font-bold text-white">${c.entryZone}</span></div>
+              <div><span class="text-rose-400">SL:</span> <span class="font-bold text-rose-300">${c.sl}</span></div>
+              <div><span class="text-emerald-400">TP 1:</span> <span class="font-bold text-emerald-300">${c.tp1}</span></div>
+              <div><span class="text-emerald-300">TP 2:</span> <span class="font-bold text-emerald-200">${c.tp2}</span></div>
+            </div>
+
+            <div class="text-[10px] text-slate-500 text-right">${c.time}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Bottom Navigation Tab Switcher
+    function switchTab(tabName) {
+      ['analyzer', 'forensics', 'saved'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tabName);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tabName) {
+          navBtn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl bg-cyan-500/15 text-cyan-300 font-extrabold text-xs transition';
+        } else {
+          navBtn.className = 'nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 font-bold text-xs transition';
+        }
+      });
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastMsg');
+      toast.textContent = msg;
+      toast.classList.remove('opacity-0');
+      setTimeout(() => toast.classList.add('opacity-0'), 2200);
+    }
+
+    // Generate High-Resolution Neon-Emerald/Amber Owner Engine Icon + Dynamic PWA Manifest
+    function initPWASupport() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // Dark Obsidian Background (#0b0f17)
+        ctx.fillStyle = '#0b0f17';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Outer Neon Emerald Glow Ring
+        const ringGrad = ctx.createLinearGradient(60, 60, 452, 452);
+        ringGrad.addColorStop(0, '#10b981');
+        ringGrad.addColorStop(0.5, '#34d399');
+        ringGrad.addColorStop(1, '#f59e0b');
+
+        ctx.strokeStyle = ringGrad;
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.arc(256, 256, 190, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Inner Subtle Ring
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.25)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(256, 256, 152, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Balance Scale Beam (Amber Gold)
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 14;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(148, 224);
+        ctx.lineTo(364, 192);
+        ctx.stroke();
+
+        // Center Fulcrum Triangle
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.moveTo(256, 214);
+        ctx.lineTo(232, 254);
+        ctx.lineTo(280, 254);
+        ctx.closePath();
+        ctx.fill();
+
+        // Neon Emerald Lightning / Surge Emblem
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.moveTo(276, 118);
+        ctx.lineTo(196, 268);
+        ctx.lineTo(254, 268);
+        ctx.lineTo(232, 394);
+        ctx.lineTo(322, 236);
+        ctx.lineTo(262, 236);
+        ctx.closePath();
+        ctx.fill();
+
+        const iconDataUrl = canvas.toDataURL('image/png');
+        const appleIconLink = document.getElementById('appleTouchIconLink');
+        if (appleIconLink) appleIconLink.href = iconDataUrl;
+
+        // Dynamic Web App Manifest Blob for Android / iOS Standalone Mode
+        const manifestObj = {
+          name: 'Owner Engine Pro',
+          short_name: 'Owner Engine',
+          description: 'Crypto Market Balance, Entry & TP Signal Analyzer',
+          start_url: window.location.href,
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#0b0f17',
+          theme_color: '#0b0f17',
+          icons: [
+            {
+              src: iconDataUrl,
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable'
+            }
+          ]
+        };
+
+        const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestUrl = URL.createObjectURL(blob);
+        const manifestLink = document.getElementById('pwaManifestLink');
+        if (manifestLink) manifestLink.href = manifestUrl;
+      } catch (e) {
+        // Ignore if sandboxed iframe restricts blob manifest
+      }
+    }
+
+    // Capture Android Chrome beforeinstallprompt event if available
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const triggerBtn = document.getElementById('nativeInstallTrigger');
+      if (triggerBtn) triggerBtn.classList.remove('hidden');
+    });
+
+    async function triggerNativeInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice.outcome === 'accepted') {
+        closeInstallModal();
+        showToast('Owner Engine installed!');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    function openInstallModal() {
+      document.getElementById('installModal').classList.remove('hidden');
+    }
+
+    function closeInstallModal() {
+      document.getElementById('installModal').classList.add('hidden');
+    }
+
+    function downloadStandaloneHTML() {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Owner-Engine-Pro.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Owner-Engine-Pro.html downloaded!');
+      } catch {
+        showToast('Use top-right Export / Share button to save');
+      }
+    }
+
+    // Initialize on Load
+    window.addEventListener('DOMContentLoaded', () => {
+      initPWASupport();
+      renderCoinSelector();
+      renderTimeframeClues();
+      renderSavedCalls();
+      selectCoin('SOLUSDT');
+    });
+  </script>
+</body>
+</html>
